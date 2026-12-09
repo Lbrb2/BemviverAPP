@@ -3350,15 +3350,17 @@ export default function BemViverILPI() {
         @media (max-width: 520px) { .marca-cabecalho { display: none; } }
       `}</style>
 
+      {/* Com as letras grandes (A+), o nome e os botões não cabem lado a lado:
+          o cabeçalho quebra a linha e os botões descem, em vez de ficarem por cima do nome. */}
       <header style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10,
         padding: "14px 18px", borderBottom: `3px solid ${CORES.tinta}`, background: CORES.cartao,
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "1 1 100px" }}>
           {/* Marca do Bem Viver: desenho feito por um artista para o projeto (original em docs/logo_desenho_original.jpg) */}
           <img className="marca-cabecalho" src="/logo-marca.svg" alt="" aria-hidden="true" style={{ height: 50, width: "auto", flexShrink: 0 }}
             onError={(e) => { e.currentTarget.style.display = "none"; }} />
-          <div style={{ minWidth: 0 }}>
+          <div>
           <div style={{ fontFamily: "'Alfa Slab One', serif", fontSize: 24, color: CORES.anil }}>Bem Viver ILPI</div>
           {perfil && (
             <div style={{ fontSize: 15, color: CORES.nota }}>
@@ -3367,7 +3369,7 @@ export default function BemViverILPI() {
           )}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginLeft: "auto" }}>
           <button aria-pressed={voz} aria-label={voz ? "Desligar a leitura em voz alta" : "Ligar a leitura em voz alta"}
             onClick={() => {
               const nova = !voz;
