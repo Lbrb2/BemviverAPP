@@ -5117,96 +5117,145 @@ function VisaoEquipe({ painel, alertas, historicos, carregar, enviar, token, dem
     }
   }
 
+  // A tela da equipe ficou longa demais numa página só: agora é dividida em abas.
+  // As abas ficam montadas (só escondidas), para não perder o que já foi digitado
+  // num formulário quando a pessoa troca de aba.
+  const [aba, setAba] = useState("hoje");
+  // "Hoje" ocupa a linha inteira (é a principal e mostra quantos precisam de atenção);
+  // as outras seis ficam em duas linhas de três, com o ícone em cima do nome
+  // (com as letras aumentadas no A+, passam a duas por linha para o nome caber).
+  const ABAS = [
+    ["hoje", "☀️", `Hoje${alertas.length ? ` · ${alertas.length} precisa${alertas.length > 1 ? "m" : ""} de atenção` : ""}`],
+    ["plantao", "🔁", "Plantão"],
+    ["agenda", "📅", "Agenda"],
+    ["medicacao", "💊", "Medicação"],
+    ["residentes", "👥", "Residentes"],
+    ["registros", "✍️", "Registros"],
+    ["avaliacoes", "📋", "Avaliações"],
+  ];
+  const titulo = (t, topo) => <h2 style={{ fontSize: 24, margin: topo ? "6px 0 12px" : "24px 0 12px" }}>{t}</h2>;
+  const painelAba = (id, conteudo) => (
+    <section role="tabpanel" id={`aba-${id}`} aria-labelledby={`botao-${id}`} hidden={aba !== id}>{conteudo}</section>
+  );
+
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: 22 }}>
-      <ResumoDia token={token} demo={demo} />
-      <PlantaoEquipe token={token} demo={demo} painel={painel} />
-      <h2 style={{ fontSize: 24, margin: "6px 0 12px" }}>⚠ Precisam de atenção</h2>
-      {alertas.length === 0 && <Cartao borda={CORES.verde}>Ninguém sem check-in há mais de 3 dias. 🎉</Cartao>}
-      {alertas.map((a) => (
-        <Cartao key={a.nome} borda={CORES.alerta}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-            <div>
-              <b style={{ fontSize: 19 }}>{a.nome}</b>
-              <div style={{ fontSize: 16, color: CORES.nota }}>
-                Último check-in: {a.ultimo_checkin ? dataCurta(a.ultimo_checkin) : "nunca registrou"}
-              </div>
-            </div>
-            <span style={{
-              background: CORES.alertaFundo, color: CORES.alerta, fontWeight: 700,
-              borderRadius: 10, padding: "8px 12px", fontSize: 17, whiteSpace: "nowrap",
-            }}>
-              {a.dias_sem_checkin} dias
-            </span>
-          </div>
-          {a.telefone_responsavel && (
-            <a target="_blank" rel="noreferrer"
-              href={`https://wa.me/55${String(a.telefone_responsavel).replace(/\D/g, "")}?text=${encodeURIComponent(
-                `Olá${a.responsavel ? ", " + a.responsavel.split(" ")[0] : ""}! Aqui é da equipe do lar. Notamos que ${a.nome.split(" ")[0]} está há ${a.dias_sem_checkin} dia(s) sem registro de bem-estar. Uma visitinha ou uma ligação faria bem. 💛`)}`}
-              style={{
-                display: "inline-block", marginTop: 10, fontSize: 16, fontWeight: 700,
-                padding: "10px 14px", borderRadius: 12, background: "#1B8A4B", color: "#fff",
-                textDecoration: "none", fontFamily: "'Atkinson Hyperlegible', sans-serif",
+      <div role="tablist" aria-label="Seções da equipe" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
+        {ABAS.map(([id, icone, rot]) => {
+          const principal = id === "hoje";
+          const atencao = principal && alertas.length > 0;
+          return (
+            <button key={id} id={`botao-${id}`} role="tab" aria-selected={aba === id} aria-controls={`aba-${id}`}
+              onClick={() => { setAba(id); window.scrollTo({ top: 0 }); }} style={{
+                flex: principal ? "1 1 100%" : "1 1 30%", minWidth: 96, fontSize: 16, fontWeight: 700,
+                padding: principal ? "12px 8px" : "8px 4px", borderRadius: 12, lineHeight: 1.2,
+                border: aba === id ? `3px solid ${CORES.anil}` : `2px solid ${atencao ? CORES.alerta : "#D8CFBC"}`,
+                background: aba === id ? "#E7ECF8" : atencao ? CORES.alertaFundo : CORES.cartao, cursor: "pointer",
+                color: CORES.tinta, fontFamily: "'Atkinson Hyperlegible', sans-serif",
               }}>
-              💬 Avisar {a.responsavel ? a.responsavel.split(" ")[0] : "o responsável"} no WhatsApp
-            </a>
+              <span aria-hidden="true" style={principal ? { marginRight: 6 } : { display: "block", fontSize: 20, marginBottom: 2 }}>{icone}</span>
+              {rot}
+            </button>
+          );
+        })}
+      </div>
+
+      {painelAba("hoje", <>
+        <ResumoDia token={token} demo={demo} />
+        {titulo("⚠ Precisam de atenção", true)}
+        {alertas.length === 0 && <Cartao borda={CORES.verde}>Ninguém sem check-in há mais de 3 dias. 🎉</Cartao>}
+        {alertas.map((a) => (
+          <Cartao key={a.nome} borda={CORES.alerta}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <div>
+                <b style={{ fontSize: 19 }}>{a.nome}</b>
+                <div style={{ fontSize: 16, color: CORES.nota }}>
+                  Último check-in: {a.ultimo_checkin ? dataCurta(a.ultimo_checkin) : "nunca registrou"}
+                </div>
+              </div>
+              <span style={{
+                background: CORES.alertaFundo, color: CORES.alerta, fontWeight: 700,
+                borderRadius: 10, padding: "8px 12px", fontSize: 17, whiteSpace: "nowrap",
+              }}>
+                {a.dias_sem_checkin} dias
+              </span>
+            </div>
+            {a.telefone_responsavel && (
+              <a target="_blank" rel="noreferrer"
+                href={`https://wa.me/55${String(a.telefone_responsavel).replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá${a.responsavel ? ", " + a.responsavel.split(" ")[0] : ""}! Aqui é da equipe do lar. Notamos que ${a.nome.split(" ")[0]} está há ${a.dias_sem_checkin} dia(s) sem registro de bem-estar. Uma visitinha ou uma ligação faria bem. 💛`)}`}
+                style={{
+                  display: "inline-block", marginTop: 10, fontSize: 16, fontWeight: 700,
+                  padding: "10px 14px", borderRadius: 12, background: "#1B8A4B", color: "#fff",
+                  textDecoration: "none", fontFamily: "'Atkinson Hyperlegible', sans-serif",
+                }}>
+                💬 Avisar {a.responsavel ? a.responsavel.split(" ")[0] : "o responsável"} no WhatsApp
+              </a>
+            )}
+          </Cartao>
+        ))}
+      </>)}
+
+      {painelAba("plantao", <PlantaoEquipe token={token} demo={demo} painel={painel} />)}
+
+      {painelAba("agenda", <>
+        {titulo("📅 Agenda de atividades", true)}
+        <AgendaEquipe token={token} demo={demo} />
+      </>)}
+
+      {painelAba("medicacao", <>
+        {titulo("💊 Medicação de hoje", true)}
+        <Medicacao painel={painel} token={token} demo={demo} funcao={funcao} />
+      </>)}
+
+      {painelAba("residentes", <>
+        {titulo("Residentes da sua ILPI", true)}
+        {painel.map((i) => (
+          <CartaoIdoso key={i.id_idoso} i={i} historicos={historicos} carregar={carregar}
+            token={token} demo={demo} podeRelatorio />
+        ))}
+      </>)}
+
+      {painelAba("registros", <>
+        {titulo("Registrar check-in por um residente", true)}
+        <Cartao>
+          <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 8px" }}>Residente</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+            {painel.map((i) => (
+              <button key={i.id_idoso} onClick={() => setSelecionado(i.id_idoso)} aria-pressed={selecionado === i.id_idoso} style={{
+                fontSize: 17, fontWeight: 700, padding: "10px 14px", borderRadius: 12,
+                border: selecionado === i.id_idoso ? `3px solid ${CORES.anil}` : "2px solid #D8CFBC",
+                background: selecionado === i.id_idoso ? "#E7ECF8" : CORES.cartao, cursor: "pointer",
+                fontFamily: "'Atkinson Hyperlegible', sans-serif",
+              }}>{i.nome.split(" ")[0]}</button>
+            ))}
+          </div>
+          <Escala rotulo="Ânimo" opcoes={OP_HUMOR} valor={humor} aoEscolher={setHumor} />
+          <Escala rotulo="Conforto (1-5)" opcoes={OP_CONFORTO} valor={conforto} aoEscolher={setConforto} />
+          <Escala rotulo="Dor (0-10)" opcoes={OP_DOR} valor={dor} aoEscolher={setDor} />
+          {msg && (
+            <p role="status" style={{
+              fontSize: 18, fontWeight: 700, borderRadius: 12, padding: "10px 14px",
+              background: msg.startsWith("✓") ? CORES.verdeFundo : CORES.aviso,
+              border: `2px solid ${msg.startsWith("✓") ? CORES.verde : CORES.destaque}`,
+            }}>{msg}</p>
           )}
+          <BotaoGrande onClick={lancar}>Registrar check-in</BotaoGrande>
         </Cartao>
-      ))}
+        {titulo("❤️ Registrar sinais vitais")}
+        <RegistrarSinais painel={painel} token={token} demo={demo} />
+      </>)}
 
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>📅 Agenda de atividades</h2>
-      <AgendaEquipe token={token} demo={demo} />
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>💊 Medicação de hoje</h2>
-      <Medicacao painel={painel} token={token} demo={demo} funcao={funcao} />
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>Residentes da sua ILPI</h2>
-      {painel.map((i) => (
-        <CartaoIdoso key={i.id_idoso} i={i} historicos={historicos} carregar={carregar}
-          token={token} demo={demo} podeRelatorio />
-      ))}
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>Registrar check-in por um residente</h2>
-      <Cartao>
-        <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 8px" }}>Residente</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-          {painel.map((i) => (
-            <button key={i.id_idoso} onClick={() => setSelecionado(i.id_idoso)} aria-pressed={selecionado === i.id_idoso} style={{
-              fontSize: 17, fontWeight: 700, padding: "10px 14px", borderRadius: 12,
-              border: selecionado === i.id_idoso ? `3px solid ${CORES.anil}` : "2px solid #D8CFBC",
-              background: selecionado === i.id_idoso ? "#E7ECF8" : CORES.cartao, cursor: "pointer",
-              fontFamily: "'Atkinson Hyperlegible', sans-serif",
-            }}>{i.nome.split(" ")[0]}</button>
-          ))}
-        </div>
-        <Escala rotulo="Ânimo" opcoes={OP_HUMOR} valor={humor} aoEscolher={setHumor} />
-        <Escala rotulo="Conforto (1-5)" opcoes={OP_CONFORTO} valor={conforto} aoEscolher={setConforto} />
-        <Escala rotulo="Dor (0-10)" opcoes={OP_DOR} valor={dor} aoEscolher={setDor} />
-        {msg && (
-          <p role="status" style={{
-            fontSize: 18, fontWeight: 700, borderRadius: 12, padding: "10px 14px",
-            background: msg.startsWith("✓") ? CORES.verdeFundo : CORES.aviso,
-            border: `2px solid ${msg.startsWith("✓") ? CORES.verde : CORES.destaque}`,
-          }}>{msg}</p>
-        )}
-        <BotaoGrande onClick={lancar}>Registrar check-in</BotaoGrande>
-      </Cartao>
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>❤️ Registrar sinais vitais</h2>
-      <RegistrarSinais painel={painel} token={token} demo={demo} />
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>📋 Escalas guiadas</h2>
-      <EscalasEquipe painel={painel} token={token} demo={demo} />
-
-      <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>Lançar avaliação clínica</h2>
-      <LancarAvaliacao painel={painel} token={token} demo={demo} />
-
-      {funcao === "psicologo" && (
-        <>
-          <h2 style={{ fontSize: 24, margin: "24px 0 12px" }}>Evolução psicológica</h2>
+      {painelAba("avaliacoes", <>
+        {titulo("📋 Escalas guiadas", true)}
+        <EscalasEquipe painel={painel} token={token} demo={demo} />
+        {titulo("Lançar avaliação clínica")}
+        <LancarAvaliacao painel={painel} token={token} demo={demo} />
+        {funcao === "psicologo" && <>
+          {titulo("Evolução psicológica")}
           <EvolucaoPsico painel={painel} token={token} demo={demo} />
-        </>
-      )}
+        </>}
+      </>)}
     </main>
   );
 }
